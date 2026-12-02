@@ -1,5 +1,5 @@
 import React, { useRef, useMemo } from "react";
-import { useFrame, useLoader } from "@react-three/fiber";
+import { useLoader } from "@react-three/fiber";
 import * as THREE from "three";
 
 import colorImg from "../assets/earth_color.jpg";
@@ -9,7 +9,7 @@ import nightImg from "../assets/earth_night.jpg"; // 밤 도시 불빛 이미지
 const Globe = () => {
   const globeRef = useRef();
 
-  const [colorMap, bumpMap, nightMap] = useLoader(THREE.TextureLoader, [
+  const [colorMap, , nightMap] = useLoader(THREE.TextureLoader, [
     colorImg,
     bumpImg,
     nightImg,
@@ -19,18 +19,13 @@ const Globe = () => {
   const uniforms = useMemo(
     () => ({
       sunDirection: { value: new THREE.Vector3(5, 3, 5).normalize() },
-      dayTexture: { value: colorMap },
-      nightTexture: { value: nightMap },
+      dayTexture: { value: colorMap || new THREE.Texture() }, // 데이터가 없을 때 빈 텍스처 전달
+      nightTexture: { value: nightMap || new THREE.Texture() },
     }),
     [colorMap, nightMap],
   );
 
-  useFrame((state, delta) => {
-    if (globeRef.current) {
-      globeRef.current.rotation.y += delta * 0.05;
-    }
-  });
-
+  // 자전은 App의 Spinner가 노선과 함께 처리한다(지구만 돌면 노선이 지도에서 어긋난다)
   return (
     <mesh ref={globeRef}>
       <sphereGeometry args={[1.5, 64, 64]} />

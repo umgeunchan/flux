@@ -1,13 +1,63 @@
-# 🌊 FLUX: Global Logistics Stream Visualizer
+# FLUX — 글로벌 물류 흐름 시각화
 
-전 세계 실시간 항공 및 선박 데이터를 3D 지구상에 시각화하는 고성능 시뮬레이터입니다.
+세계 주요 공항과 항만을 잇는 항공·해상 노선을 3D 지구 위에 그리고, 그 위를 오가는 비행기와 선박을 실시간 애니메이션으로 보여주는 웹 앱입니다.
 
-## 🚀 Current Progress (Phase 1)
-- [x] **React Three Fiber** 기반의 3D 캔버스 환경 구축
-- [x] **Custom Shader**를 이용한 실시간 낮과 밤(Day & Night) 렌더링 구현
-- [x] 텍스처 매핑(Color, Bump, Night Maps)을 통한 고해상도 지구 구현
-- [x] 사용자 인터랙션(OrbitControls) 적용 (Zoom, Rotate, Auto-rotate)
+![FLUX 화면](docs/screenshot.png)
 
-## 🛠 Tech Stack
-- **Frontend:** React, Three.js, React Three Fiber, Drei
-- **Optimization:** Custom GLSL Shaders
+## 주요 기능
+
+- **낮과 밤이 있는 3D 지구**: 직접 작성한 GLSL 셰이더로 햇빛이 닿는 쪽은 위성 사진, 반대쪽은 도시 불빛 지도를 부드럽게 섞어 그립니다.
+- **실제 허브 위치**: 공항 20곳(인천, 두바이, 런던 히드로, 뉴욕 JFK 등)과 항만 12곳(상하이, 싱가포르, 부산, 로테르담 등)을 실제 위도·경도에 배치했습니다.
+- **항공 노선 28개**: 두 공항 사이 대권(지구 위 최단 경로)을 따라, 거리가 멀수록 높이 뜨는 호로 그립니다.
+- **해상 항로 9개**: 수에즈 운하, 말라카 해협, 지브롤터 해협 같은 실제 경유지를 거치도록 경로를 짜서 배가 바다 위로만 다닙니다.
+- **움직이는 운송 수단 120대**: 노선마다 비행기 3대, 선박 4대가 서로 다른 위치에서 출발해 계속 오갑니다. 긴 노선일수록 오래 걸립니다.
+- **조작**: 항공·해상을 따로 켜고 끌 수 있고, 허브에 마우스를 올리면 이름이 뜨고 지구 회전이 멈춥니다.
+
+> 데이터는 실제 허브 위치와 대표 노선으로 만든 **시뮬레이션**입니다. 실시간 항공(ADS-B)·선박(AIS) 데이터 연동은 다음 단계 목표입니다.
+
+## 실행 방법
+
+Node.js 20.19 이상이 필요합니다.
+
+```bash
+git clone https://github.com/umgeunchan/flux.git
+cd flux
+npm install
+npm run dev        # http://localhost:5173
+```
+
+| 명령 | 설명 |
+| --- | --- |
+| `npm run build` | 배포용 정적 파일을 `dist/`에 생성 |
+| `npm run preview` | 빌드 결과 미리 보기 |
+| `npm run lint` | ESLint 검사 |
+
+## 구조
+
+```
+flux/
+├── src/
+│   ├── App.jsx                # 화면 구성: 상태 패널, 토글, 3D 캔버스, 자전
+│   ├── components/
+│   │   ├── Globe.jsx          # 낮/밤 셰이더 지구
+│   │   └── Network.jsx        # 노선 선, 움직이는 비행기·선박(instancing), 허브와 이름표
+│   ├── lib/
+│   │   └── routes.js          # 위도·경도 → 3D 좌표, 대권 호 계산, 노선 위치 보간
+│   ├── data/
+│   │   └── network.js         # 공항·항만 좌표와 노선 목록
+│   └── assets/                # 지구 텍스처 (낮, 밤, 지형)
+└── docs/screenshot.png
+```
+
+## 구현 메모
+
+- **좌표 변환**: `toVec3`는 three.js `SphereGeometry`가 지구 텍스처를 붙이는 규칙과 같은 식을 써서, 점이 지도 위 정확한 위치에 놓입니다.
+- **대권 경로**: 두 지점을 단위 벡터로 바꿔 구면 선형 보간(slerp)으로 이은 뒤, 항공은 `sin(πt)` 모양으로 띄우고 해상은 표면에 붙입니다.
+- **성능**: 노선 선은 운송 수단별로 `LineSegments` 하나로 합치고, 비행기·선박은 `InstancedMesh` 하나로 그려 draw call을 최소화했습니다.
+- **함께 도는 지구와 노선**: 지구와 노선을 한 그룹에 넣고 그룹을 돌려서, 자전하는 동안에도 노선이 지도에서 어긋나지 않습니다.
+
+## 기술 스택
+
+- React 19, Vite
+- Three.js, @react-three/fiber, @react-three/drei
+- GLSL (낮/밤 셰이더)
